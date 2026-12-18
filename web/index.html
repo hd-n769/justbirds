@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>啾啾小院 · 虎皮鹦鹉</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" style="display:none">
+<defs>
+<symbol viewBox="0 0 24 24" id="home"><path d="M4 20V10a8 7 0 0 1 16 0v10M2 20h20M12 3V1M4 10h16M8 10v10m8 0V10M12 10v10"/></symbol>
+<symbol viewBox="0 0 24 24" id="fly"><path d="M20 4c-2.4-1.4-6-.8-6 4C11 6 7 5 3 5c1 5 4 8 7 9L3 20c8 0 16-1 17-12l2-1zM17 6h.2"/></symbol>
+<symbol viewBox="0 0 24 24" id="grain"><path d="M3 21 18 6M14 10C13 5 16 3 21 3c0 5-2 8-7 7ZM10 14C6 12 6 8 9 5c3 3 3 6 1 9ZM6 18c-4-2-4-6-3-8 4 2 5 5 3 8ZM10 14c2 4 6 4 9 1-3-3-6-3-9-1ZM6 18c2 4 6 4 8 3-2-4-5-5-8-3Z"/></symbol>
+<symbol viewBox="0 0 24 24" id="drop"><path d="M12 2C10 6 5 10 5 14a7 7 0 0 0 14 0c0-4-5-8-7-12Z"/><path d="M9 14q0 2 2 3"/></symbol>
+<symbol viewBox="0 0 24 24" id="screen"><rect x="2" y="4" width="20" height="14" rx="2"/><path d="M12 18v3M8 21h8"/></symbol>
+<symbol viewBox="0 0 24 24" id="pause"><path d="M8 5v14M16 5v14" stroke-width="3.5"/></symbol>
+<symbol viewBox="0 0 24 24" id="play"><path d="M7 4v16l12-8z" fill="currentColor"/></symbol>
+<symbol viewBox="0 0 24 24" id="help"><path d="M8 8a4 4 0 1 1 6 3.46q-2 .8-2 3M12 19v.1" stroke-width="2.6"/></symbol>
+<symbol viewBox="0 0 24 24" id="heart"><path d="M12 21 4 13C-2 6 7 0 12 7c5-7 14-1 8 6z"/></symbol>
+</defs></svg>
+<canvas id="scene" aria-label="互动鸟舍，可点按小鸟让它跳跃，拖动小鸟到笼内或点击笼门"></canvas>
+<header><div class="brand glass"><canvas width="100" height="100" id="logo"></canvas><strong>啾啾小院</strong><span id="count">3 只在外</span></div>
+<div class="tools">
+<button id="pick" class="glass">选鸟</button>
+<button id="mode" class="glass"><svg><use href="#screen"/></svg><span>桌面放飞</span></button>
+<button id="toggle" class="glass circle" aria-label="暂停" title="暂停"><svg><use href="#pause"/></svg></button>
+<button id="guide" class="glass circle" aria-label="玩法说明" title="玩法说明"><svg><use href="#help"/></svg></button>
+</div></header>
+<nav class="glass">
+<button id="door"><svg><use href="#home"/></svg><span>召回入笼</span></button>
+<button id="food"><svg><use href="#grain"/></svg>添鸟粮</button>
+<button id="water"><svg><use href="#drop"/></svg>加清水</button>
+<button id="call"><svg><use href="#heart"/></svg>逗一逗</button>
+</nav>
+<aside id="picker" class="glass" hidden aria-label="选择小鸟">
+ <div class="bar"><b>选择小鸟</b><button id="all">全选</button><button id="closePicker" aria-label="关闭">×</button></div>
+ <section></section>
+ <footer><button id="return">所选回笼</button><button id="release">放飞所选</button></footer>
+</aside>
+<div id="notice" role="status"></div>
+<dialog><h2></h2><div id="copy"></div><button id="ok">知道了</button></dialog>
+<script src="assets/views.js"></script>
+<script src="art.js"></script>
+<script src="motion.js"></script>
+<script src="personality.js"></script>
+<script src="selection.js"></script>
+<script src="routine.js"></script>
+<script src="flock.js"></script>
+</body></html>

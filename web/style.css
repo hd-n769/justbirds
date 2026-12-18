@@ -1,0 +1,60 @@
+*{box-sizing:border-box;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+:root{font:16px "PingFang SC","Microsoft YaHei",sans-serif;color:#294635;--green:#32664c;--gap:clamp(14px,2.6vh,32px)}
+body{margin:0;overflow:hidden;background:#cbecf2 url(assets/lake.png) center center/100% 100% no-repeat;width:100vw;height:100vh}
+#scene{display:block;touch-action:none;width:100%;height:100%}
+header,.tools,nav,.brand,button{display:flex;align-items:center}
+header{position:absolute;inset:var(--gap) var(--gap) auto;justify-content:space-between;pointer-events:none}
+.glass{pointer-events:auto;background:rgba(255,253,242,.95);border:1px solid #fffef8;box-shadow:0 4px 14px #373f2c22,0 1px 3px #352a1b20;border-radius:40px}
+.brand{padding:6px 18px 6px 7px;gap:10px;pointer-events:none}
+#logo{border-radius:50%;background:#e4edc9;height:40px;width:40px}
+strong{font-size:20px;letter-spacing:1.4px}
+#count{border-left:1px solid #d4dac9;padding-left:13px;color:#577159;font-weight:500;font-size:14px}
+button{background:none;border:none;justify-content:center;gap:7px;white-space:nowrap;font:inherit;font-weight:600;color:inherit;border-radius:40px;height:46px;padding:0 18px;cursor:pointer;transition:background .2s,transform .18s}
+button:hover{background:#edf2db;transform:translateY(-2px)}
+button:active{transform:scale(.96)}
+button:focus-visible{outline:3px solid #ffb742}
+svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.85;stroke-linecap:round;stroke-linejoin:round}
+.tools{gap:10px;font-size:15px}.circle{width:46px;padding:0}.circle svg{width:23px}
+nav{position:absolute;bottom:var(--gap);left:50%;transform:translateX(-50%);padding:7px;gap:4px}
+nav button{height:48px}
+#door,#ok{background:var(--green);color:#fffef1;padding:0 23px}
+#door:hover,#ok:hover{background:#215338}
+#food svg{color:#b87929}#water svg{color:#3485b3;fill:#cfebf9}#call svg{color:#cb6859;fill:#ffe0d3}
+#notice{pointer-events:none;position:absolute;top:13%;left:50%;transform:translate(-50%,-6px);border-radius:32px;opacity:0;background:#264934e8;color:white;font-size:15px;padding:11px 21px;transition:.22s;white-space:nowrap}
+#notice.show{opacity:1;transform:translate(-50%,0)}
+dialog{max-width:min(420px,90%);border:none;box-shadow:0 18px 80px #154c483d;padding:28px 32px;color:inherit;background:#fffcf0;border-radius:25px;line-height:1.8}
+dialog::backdrop{background:#152c283d}h2{margin:0}p{font-size:15px}#ok{margin:auto;width:100%}
+body.desktop{background:transparent}
+.desktop .brand{display:none}.desktop header{justify-content:flex-end}
+
+
+@media(max-aspect-ratio:1/1){body{background-size:auto 100%;background-position:31% center}}
+@media(max-width:680px),(max-height:560px){
+ :root{--gap:11px}.brand{gap:5px;padding:4px 12px 4px 5px}strong{font-size:16px}#count{display:none}
+ #logo{width:30px;height:30px}.tools{gap:5px}button{height:38px;padding:0 10px;gap:4px;font-size:13px}.circle{width:38px}
+ nav{padding:5px;gap:0}nav button,#door{padding:0 9px;font-size:13px;height:42px}svg{width:18px;height:18px}
+}
+@media(max-width:390px){nav button,#door{padding:0 6px;font-size:12px}#mode span{display:none}}
+.desktop header{display:none}
+.desktop #notice{top:6%}
+.desktop nav{display:none}
+#pick{padding:0 13px}
+#picker{position:absolute;padding:12px;width:233px;border-radius:21px}
+#picker .bar,#picker footer{display:flex;align-items:center;gap:4px}
+#picker .bar{padding-left:6px}
+#picker .bar b{margin-right:auto}
+#picker button{height:34px;padding:0 8px;font-size:13px}
+#closePicker{font-size:21px!important}
+#picker section button{width:100%;justify-content:flex-start;gap:9px;margin:4px 0;height:47px;border-radius:13px}
+#picker button[aria-pressed=true]{background:#e5eeda}
+#picker strong{font-size:15px;letter-spacing:0}
+#picker small{font-size:12px;color:#647565;font-weight:400}
+#picker i{margin-left:auto;width:17px;height:17px;border:1px solid #94a590;border-radius:5px}
+#picker button[aria-pressed=true] i{background:var(--green);color:white;font-style:normal}
+#picker button[aria-pressed=true] i:after{content:'✓'}
+#picker canvas{width:32px;height:32px;border-radius:50%;background:#ffffffc0}
+#picker footer{margin-top:10px}
+#picker footer button{flex:1;background:#e6eddc}
+#picker #release{background:var(--green);color:white}
+#picker button:disabled{opacity:.45;transform:none;cursor:default}
+@media(max-width:510px){#pick{padding:0 7px}#mode{display:none}}
