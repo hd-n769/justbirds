@@ -36,15 +36,23 @@
 <aside id="picker" class="glass" hidden aria-label="选择小鸟">
  <div class="bar"><b>选择小鸟</b><button id="all">全选</button><button id="closePicker" aria-label="关闭">×</button></div>
  <section></section>
+ <div id="rotateTools" hidden>
+   <label for="angle">朝向 <output id="degree">选鸟后调整</output></label>
+   <input type="range" min="0" max="359" step="1" id="angle" aria-label="朝向角度">
+   <div><button id="turn">转一圈</button><button id="freeAngle">自由转向</button></div>
+ </div>
  <footer><button id="return">所选回笼</button><button id="release">放飞所选</button></footer>
 </aside>
 <div id="notice" role="status"></div>
 <dialog><h2></h2><div id="copy"></div><button id="ok">知道了</button></dialog>
 <script src="assets/views.js"></script>
+<script src="three.min.js"></script>
 <script src="art.js"></script>
 <script src="motion.js"></script>
 <script src="personality.js"></script>
 <script src="selection.js"></script>
 <script src="routine.js"></script>
+<script src="model.js"></script>
+<script src="orientation.js"></script>
 <script src="flock.js"></script>
 </body></html>

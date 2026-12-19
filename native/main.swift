@@ -16,6 +16,7 @@ final class Companion: NSObject, NSApplicationDelegate, WKScriptMessageHandler, 
     var regions = [CGRect]()
     var busy = false, pass = false, quiet = false, paused = false, sound = true
     var loaded = false, follow = false
+    var canPaint = false, painted = true
     var lastWindows = ""
     var mouse = CGPoint.zero
     var selected = -1
@@ -77,6 +78,8 @@ final class Companion: NSObject, NSApplicationDelegate, WKScriptMessageHandler, 
         switch event {
         case "ready":
             loaded = true
+            canPaint = msg["data"] as? Bool ?? false
+            if canPaint && !painted { js("pet.setPainted(false)") }
             panel.orderFrontRegardless()
             js("pet.configure(\(quiet),\(follow),\(sound),\(scale))")
             if checking { runCheck() }
@@ -148,11 +151,12 @@ final class Companion: NSObject, NSApplicationDelegate, WKScriptMessageHandler, 
             add("喂\(name)吃鸟粮","oneFood");add("给\(name)喝水","oneWater")
             add("单独回笼 / 放出","oneHome")
             let motions=NSMenu()
-            let choices=[("歪头看","look"),("点头","nod"),("探身","peek"),("啾啾叫","sing"),
+            let choices=[("转一圈","turn"),("歪头看","look"),("点头","nod"),("探身","peek"),("啾啾叫","sing"),
                          ("连跳","hop"),("踏步","step"),("扑翅","flap"),("啄地","peck"),
                          ("甩尾","tail"),("抖羽","ruffle"),("梳理羽毛","preen"),
                          ("伸懒腰","stretch"),("挠痒","scratch"),("单脚打盹","nap")]
             for (title,commandID) in choices {
+                if commandID == "turn" && !(canPaint && painted) { continue }
                 let item=motions.addItem(withTitle:title,action:#selector(command(_:)),keyEquivalent:"")
                 item.target=self;item.representedObject="do-"+commandID
             }
@@ -163,6 +167,7 @@ final class Companion: NSObject, NSApplicationDelegate, WKScriptMessageHandler, 
         add("全部回笼 / 放飞","door");add("添鸟粮","food");add("加清水","water")
         add("逗一逗","call");menu.addItem(.separator())
         add("追着鼠标飞","follow",follow);add("安静陪伴","quiet",quiet);add("鸟叫声","sound",sound)
+        if canPaint { add("三渲二 · 360° 转向","painted",painted) }
         add("小号","small",scale==0.78);add("中号","normal",scale==1);add("大号","large",scale==1.24)
         menu.addItem(.separator())
         add("鼠标完全穿透","pass",pass)
@@ -175,6 +180,10 @@ final class Companion: NSObject, NSApplicationDelegate, WKScriptMessageHandler, 
         switch action {
         case "quit": NSApp.terminate(nil);return
         case "pass": pass.toggle();return
+        case "painted":
+            painted.toggle()
+            js("pet.setPainted(\(painted))")
+            return
         case "hide":
             if panel.isVisible {panel.orderOut(nil)} else {panel.orderFrontRegardless()}
             return
@@ -199,7 +208,7 @@ final class Companion: NSObject, NSApplicationDelegate, WKScriptMessageHandler, 
               pet.moveBirds([2,0],true)
               const mixed=flock[0].locked && flock[2].locked && !flock[1].inside
               pet.act('door');pet.act('oneFood',1);pet.mouse(200,320);
-              return ready && desktop && picker && mixed && count===3 && alpha==='rgba(0, 0, 0, 0)' && flock.every(b=>b.inside) && meals.length===1
+              return ready && desktop && useModel && !document.getElementById('rotateTools').hidden && picker && mixed && count===3 && alpha==='rgba(0, 0, 0, 0)' && flock.every(b=>b.inside) && meals.length===1
             })()
             """
             let hit = regions.first.map{accepts(CGPoint(x:$0.midX,y:$0.midY))} ?? false

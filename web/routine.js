@@ -13,7 +13,7 @@ function visit(b){
  label()
 }
 function routine(b){
- if(b.locked||b.held||b.trip||b.jump||b===diner||b.manual||b.activity!=='idle')return false
+ if(b.spin||b.locked||b.held||b.trip||b.jump||b===diner||b.manual||b.activity!=='idle')return false
  if(b.inside){
    if(now>b.leaveAt){
      b.inside=false;planVisit(b)
@@ -59,6 +59,7 @@ function randomGesture(b){
 function perform(b,action){
  if(!b||b.held)return
  if(b.trip||b.jump||b===diner){b.afterLanding=action;return}
+ if(action==='turn'){spinBird(b);return}
  if(action==='hop'){b.repeat=2;hop(b);return}
  if(action==='fly'){
    if(b.inside){moveBirds([b.id],false);return}
@@ -74,25 +75,34 @@ function beginMeal(b){
  let at=.28
  const bites=[]
  for(let i=0;i<(water?2:4);i++){
-   const dip=water?.26:rng(.125,.175)
+   const dip=water?.26:rng(.105,.187)
    const hold=water?.155:rng(.037,.074)
    const up=water?.32:rng(.15,.195)
    const hit=at+dip,end=hit+hold+up
-   bites.push({at,hit,hold,end,grain:rng(-3,3)})
+   bites.push({at,hit,hold,end,grain:rng(-6,6)})
    at=end+(water?.31:i===1?.27:rng(.012,.073))
  }
  b.bout={bites,duration:at+.36}
+ b.weight=b.balance=b.seed=0
  b.bite=-1
+}
+// Sample one continuous strike at three different delays. The head starts
+// the strike, the chest shifts over the feet, then the tail counterbalances.
+function strike(t,p){
+ return ease((t-p.at)/(p.hit-p.at))*(1-ease((t-p.hit-p.hold)/(p.end-p.hit-p.hold)))
 }
 function eat(b){
  const t=now-b.landed,{bites,duration}=b.bout
  const sipping=b.meal==='water'
  b.stance=ease(t/.32)*(1-ease((t-duration+.32)/.32))
- b.peck=0;b.swallow=0;b.grain=0
+ b.peck=0;b.swallow=0;b.grain=0;b.weight=0;b.balance=0;b.seed=0
  for(const [i,p] of bites.entries()){
+   b.weight+=strike(t-.028,p)
+   b.balance+=strike(t-.082,p)
    if(t>=p.at&&t<p.end){
-     b.peck=ease((t-p.at)/(p.hit-p.at))*(1-ease((t-p.hit-p.hold)/(p.end-p.hit-p.hold)))
+     b.peck=strike(t,p)
      b.grain=p.grain*b.peck
+     if(!sipping)b.seed=pulse(t,p.hit,p.hit+p.hold,p.end)
    }
    if(t>=p.hit&&b.bite<i){
      b.bite=i;crumbs(b)

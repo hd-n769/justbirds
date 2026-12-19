@@ -6,6 +6,8 @@ const measures = [
  [[462,184,485,941,698,1075],[1038,190,622,1080,1244,1070],[1665,187,435,1192,1886,1065]]
 ]
 const atlas = [], tau=Math.PI*2
+// Offsets of the beak tips from the neck pivots in the three side views.
+const beakTips=[[-14.6,6.5],[-12.9,5.3],[-11.3,3.8]]
 function texture(img,[x,y,w,h,footX,footY]){
  const c=document.createElement('canvas'); c.width=w;c.height=h
  const p=c.getContext('2d'); p.drawImage(img,x,y,w,h,0,0,w,h)
@@ -158,6 +160,7 @@ function featherWing(c,tex,rig,side,m){
  })
 }
 function bird(c,b,t){
+ if(useModel){aviary.draw(c,b,t);return}
  const f=b.flight,m=pose(b,t),k=b.h/100
  const v=(f||b.peck||b.held)?1:b.view,side=v===1
  const rig=parts[b.id][v],tex=atlas[b.id][v]
@@ -201,6 +204,10 @@ function bird(c,b,t){
  if(m.turn>.5)c.scale(-1,1)
  c.rotate(m.tilt);c.translate(-nx,84)
  part(c,tex,rig.neck);eyelids(c,b.id,v,m.blink)
+ if(b.seed>.06){
+   const [x,y]=beakTips[b.id]
+   c.save();c.globalAlpha=b.seed;oval(c,nx+x,-84+y,2.35,1.55,'#ffc552','#8f5929',.65);c.restore()
+ }
  if(m.song>.14){
    c.fillStyle='#2a463e';c.strokeStyle='#fff7cf';c.lineWidth=2;c.font='bold 13px sans-serif'
    const x=-39-4*m.song,y=-80-6*m.song

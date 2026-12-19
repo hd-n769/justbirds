@@ -58,3 +58,10 @@ body.desktop{background:transparent}
 #picker #release{background:var(--green);color:white}
 #picker button:disabled{opacity:.45;transform:none;cursor:default}
 @media(max-width:510px){#pick{padding:0 7px}#mode{display:none}}
+#rotateTools{padding:10px 5px;border-top:1px solid #dce4d4;margin-top:8px}
+#rotateTools label{display:flex;justify-content:space-between;font-weight:600;font-size:14px}
+#degree{color:#627768;font-size:13px;font-weight:500;font-variant-numeric:tabular-nums}
+#angle{width:100%;margin:11px 0 7px;accent-color:var(--green);cursor:pointer}
+#rotateTools div{display:flex;justify-content:space-around}
+#rotateTools button{color:#30664a;background:#eef3e7;width:48%}
+#picker{max-height:calc(100vh - 16px);overflow:auto}

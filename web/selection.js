@@ -23,6 +23,7 @@ function positionPicker(){
 function refreshPicker(){
  const panel=$('#picker')
  if(panel.hidden)return
+ refreshAngle()
  for(const b of flock){
    const row=panel.querySelector('[data-id="'+b.id+'"]')
    row.setAttribute('aria-pressed',chosen.has(b.id))

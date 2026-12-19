@@ -21,8 +21,8 @@ const assert=require('node:assert/strict')
    window.step=n=>{
      for(let i=0;i<n;i++){
        now+=1/60;serve();fuss()
-       for(const b of flock)update(b,1/60)
-       if(i%15===0)draw(.25)
+       for(const b of flock){update(b,1/60);rotateBird(b,1/60)}
+       if(i%60===0)draw(1)
      }
      draw(0)
    }
@@ -44,6 +44,12 @@ const assert=require('node:assert/strict')
    const result={}
    const [green,blue,gray]=flock
    result.small=base<60&&300*S<130
+   const original=blue.target
+   blue.target=free(.09,.975);blue.face=1;blue.view=1;place(blue)
+   hop(blue)
+   result.noFlip=blue.face===1&&blue.jump.shift===0
+   step(48)
+   blue.target=original;place(blue)
    for(const b of flock){
      b.view=1
      const x=b.x,y=b.y
@@ -63,24 +69,29 @@ const assert=require('node:assert/strict')
      result[k]&&=Object.values(pose(green,now)).every(Number.isFinite)
    }
    step(130)
+   pet.moveBirds([1],true);step(240)
    pet.act('oneFood',1)
    for(let i=0;i<260&&blue.activity!=='eat';i++)step(1)
    const perch=blue.x
    const hits=[]
-   let stable=true,rests=0
+   let stable=true,rests=0,followThrough=false
    for(let i=0;i<250&&blue.activity==='eat';i++){
      const {lean,tilt,neckX,reach,shift,bend}=pose(blue,now)
-     stable&&=blue.x===perch
+     stable&&=blue.x===perch&&blue.view===1
+     if(blue.peck>blue.weight&&blue.weight>blue.balance)followThrough=true
      if(blue.peck===1&&!hits.includes(blue.bite)){
        const tipY=-13+bend+(-15+neckX)*Math.sin(lean)+(-71-reach)*Math.cos(lean)
-         -12.9*Math.sin(lean+tilt)+5.3*Math.cos(lean+tilt)
-       stable&&=Math.abs(tipY+5)<.2
+         -(aviary?18.5:12.9)*Math.sin(lean+tilt)+(aviary?7:5.3)*Math.cos(lean+tilt)
+       const tipX=7+shift+(-15+neckX)*Math.cos(lean)-(-71-reach)*Math.sin(lean)
+         -(aviary?18.5:12.9)*Math.cos(lean+tilt)-(aviary?7:5.3)*Math.sin(lean+tilt)
+       stable&&=Math.abs(tipY+5)<.2&&Math.abs(tipX+67-blue.grain)<.2
        hits.push(blue.bite)
      }
      if(blue.bite>=0&&blue.bite<3&&blue.peck===0&&blue.stance>.98)rests++
      step(1)
    }
-   result.feeding=hits.length===4&&stable&&rests>3
+   result.feeding=hits.length===4&&stable&&rests>3&&followThrough
+   pet.moveBirds([1],false)
    step(240);pet.configure(false,false,false,1)
    green.visitAt=now-1;blue.visitAt=Infinity;nextFuss=Infinity
    step(260)

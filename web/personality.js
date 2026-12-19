@@ -57,7 +57,7 @@ function fuss(){
  if(!desktop||drag||quiet||paused)return
  for(const b of flock)returnFromMouse(b)
  if(now<nextFuss)return
- const freeBirds=flock.filter(b=>!b.inside&&!b.held&&b!==diner&&!b.trip&&!b.manual&&b.activity==='idle')
+ const freeBirds=flock.filter(b=>!b.inside&&!b.held&&!b.spin&&b!==diner&&!b.trip&&!b.manual&&b.activity==='idle')
  if(!freeBirds.length)return
  nextFuss=now+(follow?1.7:rng(6,12))
  const chase=cursor&&(follow||now-cursor.time<11&&Math.random()<.59)&&!inHouse(cursor.x,cursor.y)

@@ -79,11 +79,13 @@ function fly(b,p,delay=0){
  const grounded=!b.flight&&!b.held&&!b.jump
  b.trip={internal,x:b.x,y:b.y,h:b.h,start:now+delay+(grounded?.105:0),duration:clamp(Math.hypot(dx,dy)/(desktop?495:415)+.54,.68,3.2),
          lift:internal?15*S:Math.min(Math.max(0,Math.min(end.y,b.y)-b.h*1.35),rng(.15,.37)*H)}
- b.swallow=b.grain=b.stance=0;b.bout=null;b.manual=false;b.jump=null;b.gesture=null;b.peck=b.hop=b.repeat=0;b.activity='flying';b.held=false
+ b.swallow=b.grain=b.stance=b.seed=0;b.bout=null;b.manual=false;b.jump=null;b.gesture=null;b.peck=b.hop=b.repeat=0;b.activity='flying';b.held=false
 }
 function crumbs(b){
- const p=local(b.face===1?-87:87,-67)
- for(let k=0;k<5;k++)particles.push({...p,vx:rng(-42,42),vy:rng(-90,-47),life:.44,color:b.meal==='food'?'#f3b64c':'#6ed4fd'})
+ const grain=b.meal==='food'
+ const p={x:b.x+b.face*(b.grain-67)*b.h/100,y:b.y+(grain?-5:3)*b.h/100}
+ const scale=clamp(b.h/95,.42,1)
+ for(let k=0;k<(grain?3:2);k++)particles.push({...p,vx:rng(-42,42)*scale,vy:rng(-91,-54)*scale,life:.38*scale,r:2.3*scale,color:grain?'#f3b64c':'#6ed4fd'})
 }
 function feed(kind){
  if(kind==='food')food=1;else water=1
@@ -119,7 +121,7 @@ function update(b,dt){
      b.trip=null;b.flight=0;b.view=b.inside?0:1;b.activity='idle';b.idle=now+rng(2.4,5.8)
      b.landed=now
      if(b.target.kind==="mouse"){b.idle=now+3;b.face=cursor.x<b.x?1:-1;b.view=1;chirp(b.id);if(Math.random()<.6)say(b,["啄一下！","啾？","在干嘛？"][b.id])}
-     if(b===diner){b.activity='eat';b.face=b.meal==='food'?1:-1;beginMeal(b)}
+     if(b===diner){b.activity='eat';b.view=1;b.face=b.meal==='food'?1:-1;beginMeal(b)}
    }
    return
  }
@@ -165,6 +167,7 @@ function tease(){
 }
 function draw(dt){
  c.clearRect(0,0,W,H)
+ useModel=painted&&!!aviary&&aviary.render(now)
  if(!desktop)swing(c,...rail)
  const opening=flock.every(b=>!b.inside)||flock.some(b=>b.held||b.trip?.doorway)
  door=clamp(door+(opening?1:-1)*dt*3.6,0,1)
@@ -176,16 +179,16 @@ function draw(dt){
  for(const b of flock)if(!behind(b))bird(c,b,now)
  for(const p of particles){
    p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=270*dt;p.life-=dt
-   oval(c,p.x,p.y,2.5,2.5,p.color,'#ffffffb0')
+   oval(c,p.x,p.y,p.r,p.r,p.color,'#ffffffb0',.6)
  }
  particles=particles.filter(p=>p.life>0);bubbles()
 }
 function frame(ms){
- const active=flock.some(b=>b.jump||b.trip||b.held||b.manual||b.activity==='eat'||b.gesture?.kind==='flap')
+ const active=flock.some(b=>b.spin||b.jump||b.trip||b.held||b.manual||b.activity==='eat'||b.gesture?.kind==='flap')
  const fps=!desktop||active?60:quiet?16:30
  if(ms-last>=1000/fps-1){
    const dt=paused?0:Math.min(.1,(ms-last)/1000);last=ms;now+=dt
-   if(!paused){serve();fuss();flock.forEach(b=>update(b,dt));draw(dt)}
+   if(!paused){serve();fuss();flock.forEach(b=>{update(b,dt);rotateBird(b,dt)});draw(dt)}
    if(desktop&&!paused)sendRegions()
  }
  requestAnimationFrame(frame)
@@ -201,7 +204,7 @@ function sendRegions(){
    const r=$('#picker').getBoundingClientRect()
    group.push([r.x,r.y,r.width,r.height])
  }
- send('regions',{group,busy:!!drag||!!$('dialog').open})
+ send('regions',{group,busy:turningDial||!!drag||!!$('dialog').open})
 }
 function inHouse(x,y){
  const u=(x-house.x)/S,v=(y-house.y)/S
@@ -234,7 +237,7 @@ canvas.onpointermove=e=>{
    return
  }
  if(b===diner)diner=null
- b.held=true;b.jump=null;b.stance=b.swallow=b.flight=b.peck=b.repeat=b.hop=0;b.trip=null;b.activity='held'
+ b.held=true;b.jump=null;b.bout=null;b.seed=b.stance=b.swallow=b.flight=b.peck=b.repeat=b.hop=0;b.trip=null;b.activity='held'
  b.x=clamp(x,.4*b.h,W-.4*b.h);b.y=clamp(y+b.h*.5,b.h,H);drag.over=inHouse(x,y);canvas.style.cursor='grabbing'
 }
 function drop(e){
@@ -297,11 +300,14 @@ canvas.oncontextmenu=e=>{
  const b=hit(e.clientX,e.clientY)
  send('menu',b?b.id:-1)
 }
-window.pet={act,setWindows,recall,moveBirds,configure,mouse(x,y){cursor={x,y,time:now}}}
+window.pet={act,setWindows,recall,moveBirds,configure,setPainted,mouse(x,y){cursor={x,y,time:now}}}
 window.onresize=()=>{layout();if(ready)draw(0)}
 document.body.classList.toggle('desktop',desktop)
 layout()
 loadBirds().then(()=>{
- for(const b of flock){b.target=start(b);place(b);planVisit(b)}
- setupPicker();ready=true;label();draw(0);send('ready',true);requestAnimationFrame(frame)
+ for(const b of flock){b.target=start(b);place(b);planVisit(b);startOrientation(b)}
+ try{aviary=createAviary()}catch(error){console.error(error)}
+ setupPicker();setupOrientation();ready=true;label();draw(0)
+ if(desktop)sendRegions()
+ send('ready',useModel);requestAnimationFrame(frame)
 }).catch(error=>{toast('小鸟素材读取失败');send('error',String(error));console.error(error)})
