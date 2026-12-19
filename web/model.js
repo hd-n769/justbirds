@@ -93,7 +93,7 @@ function createAviary(){
      const y=99.1-32.6*v
      const radius=15.7*Math.sqrt(clamp(1-Math.max(0,(y-84)/16)**2,0,1))
      const x=s*radius*Math.sin(a)
-     let face=front(x*(.86-.17*ease((y-84)/9)),y,mask)
+     let face=front(x*(.81-.17*ease((y-84)/9)),y,mask)
      // The bill and pupil are independently articulated on top of the drawing.
      if(y>74&&y<91&&Math.abs(x)<5.6)face=mask
      if(y>83&&y<92&&Math.abs(x)>5.7&&Math.abs(x)<13.7)face=mask
@@ -103,7 +103,7 @@ function createAviary(){
      const featherX=eyeX+7-radius*.89*Math.cos(a)
      const temple=side(Math.max(eyeX+3.55,featherX),y,mask)
      const lateral=wash(temple,nape,ease((a-1.81)/.59))
-     const edge=1.04+.14*Math.cos(v*10)
+     const edge=1.08+.11*Math.cos(v*10)
      const color=wash(face,lateral,ease((a-edge)/.36))
      return wash(color,mask,ease((y-96)/3))
    })
@@ -148,24 +148,49 @@ function createAviary(){
  }
  function makeHead(body,p,id,maps){
    const neck=group(body,0,84,8)
-   shell(neck,[[-20,.1,.1],[-18,9,11],[-15,14,14],[-10,15.4,16.5],
-     [-4,14.95,16.4],[2,14.26,15.9],[6,13.65,14.8],[10,11.9,12.7],
-     [13.2,9.6,10],[15.4,5.3,5.6],[16,.01,.01]],maps.head)
+   // The forehead overhangs the cere. The nape slopes back into the mantle
+   // while the cheek feathers curve under the beak toward the throat.
+   const skull=shell(neck,[[-18,.1,.1,-4],[-16,10.8,11.6,-5],[-13,14.3,16.38,-3.78],
+     [-10,15.5,17.95,-3],[-7,15.64,18.3,-2.37],[-4,15.61,18.1,-1.65],
+     [-1,15.34,17.88,-1],[2,15.02,17.65,-.37],[4.6,14.74,17.46,.39],
+     [6.2,14.32,16.8,.97],[8.1,13.66,15.89,1.11],[10.1,12.66,14.42,1.2],
+     [12,11.08,12.31,1.36],[13.6,8.88,9.71,1.52],[14.82,6.14,6.51,1.68],
+     [15.63,3.11,3.43,1.76],[15.91,.02,.02,1.8]],maps.head,undefined,56)
+   // Shallow orbital hollows put the eyes in the face instead of projecting
+   // beyond the silhouette when the bird turns to three-quarter profile.
+   const {position,uv}=skull.geometry.attributes
+   for(let i=0;i<position.count;i++){
+     const x=position.getX(i),y=position.getY(i),z=position.getZ(i)
+     const angle=Math.abs(uv.getX(i)-.5)*tau
+     const w=Math.exp(-(((angle-.83)/.52)**2+((y-3.72)/8.6)**2))
+     position.setXYZ(i,x-.63*Math.sign(x)*w,y,z-1.58*w)
+   }
    const eyes=[]
    for(const s of [-1,1]){
-     const eye=group(neck,s*9.52,3.9,11.18);eye.rotation.y=s*.78
-     ball(eye,'#f5f1dc',0,0,0,2.56,2.79,1.41)
-     ball(eye,'#10111b',0,0,.38,2.24,2.48,1.51)
-     ball(eye,'#ffffff',-.39,1.01,1.68,.6,.58,.33)
+     const eye=group(neck,s*10.19,3.72,9.82)
+     eye.rotation.set(-.10,s*.92,0,'YXZ')
+     ball(eye,'#594e45',0,0,0,2.68,2.67,.52)
+     ball(eye,'#cfc6b2',0,0,.21,2.59,2.53,.58)
+     ball(eye,'#15131a',0,0,.42,2.31,2.28,.8)
+     ball(eye,'#ffffff',-.51,.88,1.12,.48,.51,.19)
      eyes.push(eye)
    }
-   shell(neck,[[-7,.12,.1,18.5],[-5.7,1.62,1.05,19.1],[-3.5,3.02,2,18.7],
-     [-.5,4.04,2.7,17.8],[2.3,3.98,2.38,16.6],[4,.1,.1,15.3]],region(id===0?'#c9bc95':'#dfd5c6',.43))
+   // Keep the curved tip in the same local coordinates as the feeding solver.
+   const horn=texture(c=>{
+     c.fillStyle=grad(c,0,90,0,503,'#858e91',id===0?'#c7be92':'#e6dbc5','#efe2c4')
+     c.fillRect(0,0,1024,512)
+   })
+   shell(neck,[[-7,.12,.1,18.5],[-6.2,.89,.55,18.94],[-5.1,1.65,1.06,19.02],
+     [-3.6,2.59,1.85,18.59],[-2,3.42,2.19,18.25],[-.2,3.94,2.47,17.69],
+     [1.45,3.92,2.25,17.2],[3,.1,.1,16.1]],region(horn,.43))
+   shell(neck,[[-5.9,.2,.1,16.72],[-4.1,2.15,1.51,16.86],[-1,3.54,2.07,16.2],
+     [.3,.4,.25,15.7]],region('#8a7964',.49))
    for(const s of [-1,1]){
-     ball(neck,region(p.cere,.61),s*1.96,2,17.25,2.51,2.11,2.1)
-     ball(neck,region('#3b3840',.61),s*2.19,2.67,19.18,.64,.46,.34)
+     ball(neck,region(p.cere,.61),s*1.93,1.55,17.71,2.51,1.92,2.18)
+     ball(neck,region('#3b3840',.61),s*2.15,2.13,19.73,.58,.45,.21)
    }
-   return {neck,eyes}
+   const seed=ball(neck,region('#f5bb55',.3),0,-6.22,18.05,2.28,1.47,1.42)
+   return {neck,eyes,seed}
  }
  function foldedPaint(p,id){
    return texture(c=>{
@@ -229,7 +254,21 @@ function createAviary(){
    const pivot=group(root),body=group(pivot)
    const torso=shell(body,[[10,.1,.1,-11],[12,8,7,-11],[19,13.8,12,-10],
      [30,18.5,17.3,-7],[43,21.2,21,-3.4],[53,21,21.7,-1.1],
-     [63,18.6,19,1],[72,16.1,15.7,4.6],[79,12.3,13,6],[83,.1,.1,7]],maps.torso)
+     [60,19.81,20.93,.8],[65,18.8,20.32,2.26],[70,17.82,18.98,3.91],
+     [74,16.5,17.84,5.24],[78,14.74,15.76,6.63],[82,11,11.1,7.1],[85,.1,.1,7.8]],maps.torso)
+   // Bias only the upper rings of the breast toward the neck pivot. The
+   // shoulder stays anchored while the tucked head clears the breast feathers.
+   const position=torso.geometry.attributes.position
+   function collar(dx,dy,dz){
+     const shape=position.clone()
+     for(let i=0;i<position.count;i++){
+       const y=position.getY(i),w=ease((y-55)/29)
+       shape.setXYZ(i,position.getX(i)*(1-.29*w)+dx*w,y+dy*w,position.getZ(i)*(1-.18*w)+dz*w)
+     }
+     return shape
+   }
+   torso.geometry.morphAttributes.position=[collar(6,-5,-3),collar(-5,-6,4),collar(0,-4,0)]
+   torso.updateMorphTargets()
    for(const s of [-1,1]){
      shell(body,[[10,1.1,1.8,-7,s*8],[11,3.9,3.7,-7,s*8],
        [14,5,5.1,-8,s*8],[21,6,7,-9,s*7],[29,6,6,-8,s*5]],maps.chest,undefined,16)
@@ -257,10 +296,19 @@ function createAviary(){
    r.body.position.set(0,-height,-z)
    r.torso.scale.x=1+m.puff
    r.torso.scale.z=1+m.puff*.73
-   r.neck.position.set(12*m.turn-7*m.scratch,84+m.reach+9*m.turn,8-m.neckX)
+   const perch=(1-f)*(1-m.turn)*(1-m.scratch)*(1-ease(Math.abs(pitch)/.7))
+   const tuck=Math.max(0,-m.leg)
+   r.torso.morphTargetInfluences[0]=m.turn
+   r.torso.morphTargetInfluences[1]=m.scratch
+   r.torso.morphTargetInfluences[2]=tuck
+   r.neck.position.set(12*m.turn-7*m.scratch,
+     84+m.reach+9*m.turn-1.34*perch+3*m.scratch,
+     8-m.neckX+2.71*perch+6*m.scratch+2.2*tuck)
    r.body.scale.x=1+.03*m.puff
    r.neck.rotation.order='YXZ'
-   r.neck.rotation.set(-m.tilt,b.gaze+m.turn*2.27,m.tilt*.22,'YXZ')
+   r.neck.rotation.set(-m.tilt-.41*m.scratch,b.gaze+m.turn*2.27-.38*m.scratch,m.tilt*.22+.73*m.scratch,'YXZ')
+   r.seed.visible=b.seed>.06
+   if(r.seed.visible)r.seed.scale.set(2.28*b.seed,1.47*b.seed,1.42*b.seed)
    for(const e of r.eyes)e.scale.y=1-.93*m.blink
    r.tail.rotation.x=-.87*m.tail-.11*pitch
    for(const {s,pivot,arm,folded,wrist} of r.wings){
