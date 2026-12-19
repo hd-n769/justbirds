@@ -106,10 +106,10 @@ function masks(id,v){
  neck.ellipse(side?-8:0,-84,side?17:15.4,17.9,0,0,tau)
  const end=side?'L14 -10 '+wingEdge[id]+' L51 -9V-70':'H32 V-70'
  return {
-   body:new Path2D('M-31 -70 V-10.5 '+end+' Q-2 -92 -31 -70'),
+   body:new Path2D('M-31 -70 V-10.5 '+end+(side?' H14 Q6 -83 -18 -74 L-31 -70':' Q0 -92 -31 -70')),
    neck,
    tail:new Path2D(side?sideTail[id]:'M-5.6 -20 H5.6 V36 H-5.6Z'),
-   feet:(side?[[0,-18,id===0?18:14]]:[[-8,-18,-5.7],[8,5.7,18]]).map(([x,l,r])=>
+   feet:(side?[[0,-18,id===0?15:13]]:[[-8,-18,-5.7],[8,5.7,18]]).map(([x,l,r])=>
      ({x,mask:new Path2D(`M${l} -2.4H${r}V6H${l}Z`)})),
    wings:(side?[wingMask[id]]:[-1,1].map(d=>
      `M${d*15} -69 Q${d*20} -41 ${d*(v===2?3:14)} -12 L${d*31} -10V-60Z`)).map(p=>new Path2D(p))
@@ -137,9 +137,9 @@ function feet(c,b,m,tex,rig,side){
  for(const {x,mask} of rig.feet){
    const lift=ease(m.tuck*(x<0?1.3:1)),dx=side?5:0
    if(x<0&&m.leg<-.65)continue
-   const toeX=x+dx*lift+6*m.stride*Math.sin(m.walk)
+   const toeX=x+(dx-m.ankle)*lift+6*m.stride*Math.sin(m.walk)
    const toeY=-1.2-9.6*lift-7*m.stride*Math.max(0,Math.sin(m.walk))
-   const hipX=x+(side?8.5:0)-Math.max(b.peck,m.forage)*10,hipY=-16+m.bend
+   const hipX=x+(side?8.5:0)+m.shift,hipY=-16+m.bend
    const shin=`M${hipX} ${hipY} Q${(toeX+hipX)/2+lift*3} ${(toeY+hipY)/2} ${toeX} ${toeY}`
    path(c,shin,null,'#382731',side?3.42:2.97)
    path(c,shin,null,'#edb0a5',side?2.32:1.95)
@@ -168,13 +168,20 @@ function bird(c,b,t){
    c.restore()
  }
  if(f<.4)feet(c,b,m,tex,rig,side)
+ if(side&&b.jump){
+   const up=t-b.jump.start-b.jump.wind-b.jump.push
+   const lift=ease((up+.018)/.06)*(1-ease((up-b.jump.air+.058)/.08))
+   const x=4+(4-m.ankle*.6)*lift,y=-1-9*lift
+   path(c,`M${8+m.shift} ${-16+m.bend} L${x} ${y} l-7 1`,null,'#74443c',2.4)
+   path(c,`M${8+m.shift} ${-16+m.bend} L${x} ${y} l-7 1`,null,'#e7a29d',1.45)
+ }
  if(m.leg>0){
    const x=7+30*m.leg,y=-3-3*m.leg
    path(c,`M6 -15 L${x} ${y}l5 -1`,null,'#7e463e',3.6)
    path(c,`M6 -15 L${x} ${y}l5 -1`,null,'#f1b4a1',2.2)
  }
  const px=side?7*(1-f):0,py=-13-32*f
- c.translate(px-10*(b.peck+m.forage),py+m.bend+1.9*f*Math.sin(m.phase-.72))
+ c.translate(px+m.shift,py+m.bend+1.9*f*Math.sin(m.phase-.72))
  c.rotate(m.lean);c.translate(-px,-py)
  function spread(far){
    c.save();c.translate(0,-56);c.rotate(-m.lean)

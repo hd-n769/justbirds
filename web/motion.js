@@ -23,7 +23,7 @@ function hop(b){
  }
  // Travel in perch coordinates, so a moving window cannot pull a foot off its edge.
  const height=Math.min((b.inside?.14:.32)*strength,Math.max(0,b.y/b.h-1.05))
- const wind=rng(.083,.115),push=.055,air=Math.sqrt(8*height/43),settle=rng(.115,.16)
+ const wind=rng(.076,.122),push=.061,air=Math.sqrt(8*height/rng(35,44)),settle=rng(.131,.191)
  b.jump={from:p.u,shift,wind,push,air,settle,height,strength,start:now,
          end:now+wind+push+air+settle}
  if(shift)p.u+=shift
@@ -70,36 +70,66 @@ function pose(b,t){
  const side=f>0||b.peck>0||b.held||b.view===1
  const breath=Math.sin(t*(3.2+b.id*.33)+b.id*2.4)
  let bend=0,lean=0,tilt=0,tail=0,wing=0,tuck=0,reach=0,puff=0
- let turn=0,neckX=0,close=0,leg=0,scratch=0,song=0,flap=0,forage=0,walk=0,stride=0
+ let shift=0,ankle=0,turn=0,neckX=0,close=0,leg=0,scratch=0,song=0,flap=0,walk=0,stride=0
  const j=b.jump
+ const floor=b.gesture?.kind==='peck'
+ const u=floor?(t-b.gesture.start)/b.gesture.length:0
+ const forage=floor?pulse(u,.13,.27,.47)+pulse(u,.49,.61,.77):0
+ const crouch=floor?ease(u/.19)*(1-ease((u-.76)/.24)):b.stance||0
  if(j){
    const elapsed=t-j.start,launch=j.wind+j.push
    const up=elapsed-launch,land=up-j.air
-   const load=pulse(elapsed,0,j.wind,launch)
-   const drive=pulse(up,-.038,.012,.082)
-   const contact=pulse(land,-.016,.043,j.settle)
-   const air=ease(up/.07)*(1-ease((land+.075)/.075))
-   const look=pulse(land,-.14,-.015,.12)
-   const rebound=pulse(land,.056,j.settle*.72,j.settle)
-   bend=6.6*load-2.7*drive+6*contact-1.3*rebound
-   lean=side?-.24*load+.07*drive-.19*air-.26*contact+.045*rebound:
-     .035*load-.05*air+.046*contact
-   tilt=.19*load+.17*drive-.15*look+.15*contact
-   reach=1.4*drive-1.8*contact-1.4*load
-   tuck=air
-   // Tail follows the hip with a delay and fans upward on braking.
-   tail=-.15*load+.23*drive+.16*air-.24*look-.16*contact+.08*rebound
-   wing=j.strength*(.65*pulse(up,-.035,.047,.15)+.36*look)
-   puff=.045*(load+contact)-.018*drive
+   const load=pulse(elapsed,0,j.wind,launch+.018)
+   const drive=pulse(up,-.052,.021,.105)
+   const contact=pulse(land,-.022,.049,j.settle)
+   const air=pulse(up,-.068,j.air*.44,j.air+.11)
+   const stretch=pulse(up,-.01,.071,j.air*.9)
+   const look=pulse(land,-.142,-.004,.11)
+   const rebound=pulse(land,.052,j.settle*.73,j.settle)
+   const advance=ease(elapsed/(launch+.018))*(1-ease((land+.074)/.14))
+   const sign=j.shift?Math.sign(j.shift)*b.face:-1
+   const push=sign*j.strength
+   // Hips travel over the planted toes before takeoff. Keep forward momentum
+   // through launch instead of reversing the body's pitch at the apex.
+   shift=push*(3.2*advance+2.3*contact-1.8*load)
+   bend=7.7*load-2.2*drive+7.4*contact-1.18*rebound
+   lean=push*(side?.16*load+.235*advance+.115*air+.23*contact-.029*rebound:
+                    .043*load+.088*advance+.048*contact-.016*rebound)
+   tilt=-lean*.8+(side?.12*drive-.23*look:-.086*push*look)
+   neckX=push*(1.55*load+2.3*drive-1.85*contact)
+   reach=1.5*drive-2.6*contact-2.1*load+1.25*air
+   tuck=ease((up+.005)/.072)*(1-ease((land+.1)/.088))
+   ankle=push*(10*stretch-8*look)
+   tail=-.08*load+.21*drive+.22*air-.21*look-.11*contact+.12*rebound
+   wing=j.strength*(.66*pulse(up,-.044,.045,.156)+.39*look)
+   puff=.059*(load+contact)-.027*drive
  }else if(f>0){
    lean=-f*(1.1+b.pitch)
    tilt=.76*f
    tail=.11*f*Math.sin(phase-.7)
    tuck=ease(f*2)
    reach=f*1.3
- }else if(b.peck||b.swallow){
-   bend=4*b.peck;lean=-1.24*b.peck;tilt=-.57*b.peck+(b.swallow||0)*.52;tail=.24*b.peck
-   reach=4*b.peck
+ }else if(crouch||b.peck||b.swallow){
+   // Aim the tip of the beak, not the centre of the head. Transform the
+   // remaining reach back into the tilted trunk's local coordinate system.
+   const tap=forage||b.peck,swallow=b.swallow||0
+   const dip=tap*tap
+   const tip=[[-14.6,6.5],[-12.9,5.3],[-11.3,3.8]][b.id]
+   bend=3*crouch+1.35*tap-2*swallow
+   shift=-3.8*crouch-2*tap
+   lean=-.73*crouch-(crouch?.28:.82)*tap+.25*swallow
+   tilt=.23*crouch-.28*tap+.64*swallow
+   tail=.29*crouch+.12*tap-.08*swallow
+   const ca=Math.cos(lean),sa=Math.sin(lean)
+   const angle=lean+tilt
+   const baseX=7+shift-15*ca+71*sa,baseY=-13+bend-15*sa-71*ca
+   const tipX=baseX+tip[0]*Math.cos(angle)-tip[1]*Math.sin(angle)
+   const tipY=baseY+tip[0]*Math.sin(angle)+tip[1]*Math.cos(angle)
+   const dx=(-67+(b.grain||0)-tipX)*dip-1.9*tap
+   const dy=((floor?0:b.meal==='water'?3:-5)-tipY)*dip
+   neckX=ca*dx+sa*dy
+   reach=sa*dx-ca*dy+1.66*swallow
+   close=swallow*.8
  }else if(b.held){
    lean=.09*Math.sin(8*t);tilt=-.22;wing=.35+.2*Math.sin(22*t);tuck=.58
  }else{
@@ -147,9 +177,6 @@ function pose(b,t){
          flap=ease(u/.16)*(1-ease((u-.78)/.22))
          lean=-.24*flap;tilt=.26*flap;tail=.19*flap
          bend=flap*1.9*Math.sin(phase);break
-       case 'peck':
-         forage=pulse(u,0,.24,.56)+.95*pulse(u,.43,.68,1)
-         break
        case 'step':
          walk=tau*2*u;stride=Math.sin(u*Math.PI)
          reach=2.1*stride*Math.sin(walk*2)
@@ -175,15 +202,12 @@ function pose(b,t){
      }
    }
  }
- if(forage){
-   bend=4*forage;lean=-1.24*forage;tilt=-.57*forage;tail=.24*forage;reach=3*forage
- }
  if(b.trip&&t<b.trip.start){
    const wind=pulse(t-b.trip.start,-.15,-.047,0)
    bend=5*wind;lean=side?-.2*wind:0;tilt=.13*wind
  }
- const resting=!j&&!f&&!b.held
+ const resting=!j&&!f&&!b.held&&!crouch
  if(resting){bend+=.6*breath;puff+=.012*breath;tail+=.035*Math.sin(3*t+b.id)}
  const blink=Math.max(close,pulse(t-(b.blinkAt??-1),0,.052,.137))
- return {lean,bend,tilt,reach,tail,wing,tuck,puff,phase,blink,turn,neckX,leg,scratch,song,flap,forage,walk,stride}
+ return {shift,ankle,lean,bend,tilt,reach,tail,wing,tuck,puff,phase,blink,turn,neckX,leg,scratch,song,flap,walk,stride}
 }

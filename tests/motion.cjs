@@ -62,7 +62,26 @@ const assert=require('node:assert/strict')
      step(12)
      result[k]&&=Object.values(pose(green,now)).every(Number.isFinite)
    }
-   step(130);pet.configure(false,false,false,1)
+   step(130)
+   pet.act('oneFood',1)
+   for(let i=0;i<260&&blue.activity!=='eat';i++)step(1)
+   const perch=blue.x
+   const hits=[]
+   let stable=true,rests=0
+   for(let i=0;i<250&&blue.activity==='eat';i++){
+     const {lean,tilt,neckX,reach,shift,bend}=pose(blue,now)
+     stable&&=blue.x===perch
+     if(blue.peck===1&&!hits.includes(blue.bite)){
+       const tipY=-13+bend+(-15+neckX)*Math.sin(lean)+(-71-reach)*Math.cos(lean)
+         -12.9*Math.sin(lean+tilt)+5.3*Math.cos(lean+tilt)
+       stable&&=Math.abs(tipY+5)<.2
+       hits.push(blue.bite)
+     }
+     if(blue.bite>=0&&blue.bite<3&&blue.peck===0&&blue.stance>.98)rests++
+     step(1)
+   }
+   result.feeding=hits.length===4&&stable&&rests>3
+   step(240);pet.configure(false,false,false,1)
    green.visitAt=now-1;blue.visitAt=Infinity;nextFuss=Infinity
    step(260)
    result.visit=green.inside&&!green.locked&&gray.locked

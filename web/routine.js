@@ -66,3 +66,45 @@ function perform(b,action){
  }
  if(Object.hasOwn(durations,action))gesture(b,action,true)
 }
+
+// Each meal has one stable crouch. Short neck strikes, a closed-beak hold,
+// and longer pauses to swallow are timed independently of the body.
+function beginMeal(b){
+ const water=b.meal==='water'
+ let at=.28
+ const bites=[]
+ for(let i=0;i<(water?2:4);i++){
+   const dip=water?.26:rng(.125,.175)
+   const hold=water?.155:rng(.037,.074)
+   const up=water?.32:rng(.15,.195)
+   const hit=at+dip,end=hit+hold+up
+   bites.push({at,hit,hold,end,grain:rng(-3,3)})
+   at=end+(water?.31:i===1?.27:rng(.012,.073))
+ }
+ b.bout={bites,duration:at+.36}
+ b.bite=-1
+}
+function eat(b){
+ const t=now-b.landed,{bites,duration}=b.bout
+ const sipping=b.meal==='water'
+ b.stance=ease(t/.32)*(1-ease((t-duration+.32)/.32))
+ b.peck=0;b.swallow=0;b.grain=0
+ for(const [i,p] of bites.entries()){
+   if(t>=p.at&&t<p.end){
+     b.peck=ease((t-p.at)/(p.hit-p.at))*(1-ease((t-p.hit-p.hold)/(p.end-p.hit-p.hold)))
+     b.grain=p.grain*b.peck
+   }
+   if(t>=p.hit&&b.bite<i){
+     b.bite=i;crumbs(b)
+     if(sipping)water=Math.max(0,water-.061)
+     else food=Math.max(0,food-.034)
+   }
+   if(sipping||i===1||i===3){
+     b.swallow+=pulse(t,p.end-.11,p.end+.095,p.end+.315)
+   }
+ }
+ if(t>=duration){
+   diner=null
+   fly(b,b.inside?{kind:'home'}:choose(b));b.trip.doorway=!b.inside
+ }
+}

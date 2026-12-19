@@ -39,7 +39,7 @@ function dest(b){
  const p=b.target,i=b.id,h=base*[1,.96,.92][i]
  if(p.kind==='rim')return {...local(0,-346),h}
  if(p.kind==='home')return {...local((i-1)*89,-148),h:93*S}
- if(p.kind==='meal')return {...local(0,-66),h:94*S}
+ if(p.kind==='meal')return {...local(b.meal==='food'?-24:24,-66),h:94*S}
  if(p.kind==='swing')return {x:rail[0]+rail[2]*p.u,y:rail[1],h}
  if(p.kind==='ledge'){
    const w=windows.find(w=>w.id===p.id)
@@ -79,7 +79,7 @@ function fly(b,p,delay=0){
  const grounded=!b.flight&&!b.held&&!b.jump
  b.trip={internal,x:b.x,y:b.y,h:b.h,start:now+delay+(grounded?.105:0),duration:clamp(Math.hypot(dx,dy)/(desktop?495:415)+.54,.68,3.2),
          lift:internal?15*S:Math.min(Math.max(0,Math.min(end.y,b.y)-b.h*1.35),rng(.15,.37)*H)}
- b.swallow=0;b.manual=false;b.jump=null;b.gesture=null;b.peck=b.hop=b.repeat=0;b.activity='flying';b.held=false
+ b.swallow=b.grain=b.stance=0;b.bout=null;b.manual=false;b.jump=null;b.gesture=null;b.peck=b.hop=b.repeat=0;b.activity='flying';b.held=false
 }
 function crumbs(b){
  const p=local(b.face===1?-87:87,-67)
@@ -114,29 +114,18 @@ function update(b,dt){
    b.glide=!a.internal&&a.duration>1.2?pulse(z,.24,.48,.68):0
    b.pitch=-.26*Math.cos(Math.PI*z)-.45*ease((z-.73)/.24)
    b.y+=a.internal?0:b.flight*4*Math.sin(z*tau*1.5+b.id)
-   b.face=end.x>a.x?-1:1
+   b.face=b===diner&&z>.79?(b.meal==='food'?1:-1):end.x>a.x?-1:1
    if(z>=1){
      b.trip=null;b.flight=0;b.view=b.inside?0:1;b.activity='idle';b.idle=now+rng(2.4,5.8)
      b.landed=now
      if(b.target.kind==="mouse"){b.idle=now+3;b.face=cursor.x<b.x?1:-1;b.view=1;chirp(b.id);if(Math.random()<.6)say(b,["啄一下！","啾？","在干嘛？"][b.id])}
-     if(b===diner){b.activity='eat';b.face=b.meal==='food'?1:-1;b.bite=-1}
+     if(b===diner){b.activity='eat';b.face=b.meal==='food'?1:-1;beginMeal(b)}
    }
    return
  }
  place(b)
  if(b.activity==='eat'){
-   const drinking=b.meal==='water'
-   const phase=(now-b.landed)*(drinking?1.03:1.6)
-   const u=phase%1
-   b.peck=drinking?pulse(u,0,.36,.7):pulse(u,.04,.47,.91)
-   b.swallow=drinking?pulse(u,.56,.8,1):0
-   if(phase%1>.42 && b.bite<Math.floor(phase)){
-     b.bite=Math.floor(phase);crumbs(b)
-     if(b.meal==='food')food=Math.max(0,food-.045);else water=Math.max(0,water-.061)
-   }
-   if(phase>=(b.meal==='food'?3:2)){
-     b.peck=0;diner=null;fly(b,b.inside?{kind:'home'}:choose(b));b.trip.doorway=!b.inside
-   }
+   eat(b)
  }else if(b.activity==='jump'){
    jumping(b)
  }else{
@@ -245,7 +234,7 @@ canvas.onpointermove=e=>{
    return
  }
  if(b===diner)diner=null
- b.held=true;b.jump=null;b.swallow=b.flight=b.peck=b.repeat=b.hop=0;b.trip=null;b.activity='held'
+ b.held=true;b.jump=null;b.stance=b.swallow=b.flight=b.peck=b.repeat=b.hop=0;b.trip=null;b.activity='held'
  b.x=clamp(x,.4*b.h,W-.4*b.h);b.y=clamp(y+b.h*.5,b.h,H);drag.over=inHouse(x,y);canvas.style.cursor='grabbing'
 }
 function drop(e){

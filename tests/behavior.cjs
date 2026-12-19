@@ -22,7 +22,7 @@ const assert=require('node:assert/strict')
    sendRegions();checks.passthrough=events.at(-1).data.group.length===2
    pet.act('door');step(100)
    checks.closed=door===0&&flock.every(b=>b.inside&&b.target.kind==='home')
-   pet.act('water');step(230)
+   pet.act('water');step(270)
    checks.drink=water<.7&&door===0&&flock.every(b=>b.inside&&b.target.kind==='home')
    pet.act('oneHome',0);step(90)
    checks.single=!flock[0].inside&&flock[1].inside&&flock[2].inside
