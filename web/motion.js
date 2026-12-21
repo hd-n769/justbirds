@@ -5,7 +5,8 @@ const pulse=(x,start,peak,end)=>ease((x-start)/(peak-start))*(1-ease((x-peak)/(e
 function hop(b,chain=false){
  if(b.trip||b===diner||b.held||b.activity==='jump')return
  const p=b.target
- const span=p.kind==='swing'?rail[2]:p.kind==='ledge'?windows.find(w=>w.id===p.id)?.w:W
+ const area=screenBy(p.screen??house.screen).area
+ const span=p.kind==='swing'?rail[2]:p.kind==='ledge'?windows.find(w=>w.id===p.id)?.w:area.w
  let shift=0
  let strength=rng(.72,1.12)*(b.repeat>0?.82:1)
  if(!b.inside && p.kind!=='mouse' && p.kind!=='rim' && span){
@@ -17,7 +18,7 @@ function hop(b,chain=false){
      const u=clamp(p.u+dir*distance*fraction/span,.09,.91)
      if((u-p.u)*dir*span<b.h*.24)continue
      const next=dest({...b,target:{...p,u}})
-     if(next.x<b.h*.6||next.x>W-b.h*.6||inHouse(next.x,next.y-10))continue
+     if(next.x<area.x+b.h*.6||next.x>area.x+area.w-b.h*.6||inHouse(next.x,next.y-10))continue
      if(flock.some(o=>o!==b&&Math.hypot(dest(o).x-next.x,dest(o).y-next.y)<b.h*.78))continue
      shift=u-p.u
      strength*=Math.sqrt(fraction)
@@ -26,7 +27,7 @@ function hop(b,chain=false){
  }
  // Travel in perch coordinates, so a moving window cannot pull a foot off its edge.
  if(!shift&&!b.inside)strength*=.72
- const height=Math.min((b.inside?.14:.32)*strength,Math.max(0,b.y/b.h-1.05))
+ const height=Math.min((b.inside?.14:.32)*strength,Math.max(0,(b.y-area.y)/b.h-1.05))
  const wind=chain?rng(.047,.076):rng(.088,.129)
  const push=.061,air=Math.sqrt(8*height/rng(35,44))
  const settle=b.repeat>0?rng(.098,.121):rng(.15,.204)

@@ -18,21 +18,22 @@ function toast(message){
 function layout(){
  W=innerWidth;H=innerHeight;D=Math.min(devicePixelRatio,2)
  canvas.width=W*D;canvas.height=H*D;c.setTransform(D,0,0,D,0,0)
- const narrow=W<H
- base=desktop?clamp(Math.min(H*.104,W*.068),55,93)*.64*size:.73*Math.min(H*.202,W*(narrow?.213:.126))
- S=desktop?clamp(H/1310,.55,.74)*.6*size:.72*Math.min(H*(narrow?.0011:.00156),W*(narrow?.00165:.00106))
+ const a=primary().area,narrow=W<H
+ base=desktop?clamp(Math.min(a.h*.104,a.w*.068),55,93)*.64*size:.73*Math.min(H*.202,W*(narrow?.213:.126))
+ S=desktop?clamp(a.h/1310,.55,.74)*.6*size:.72*Math.min(H*(narrow?.0011:.00156),W*(narrow?.00165:.00106))
  rail=narrow?[W*.08,H*.36,W*.66]:[W*.122,H*.595,W*.357]
+ if(viewer)return
  if(desktop){
-   if(!house.user)house={x:W-165*S-9,y:H-12}
-   setHouse(house.x,house.y)
+   if(!house.user)house={x:a.x+a.w-165*S-9,y:a.y+a.h-12}
+   setHouse(house.x,house.y,screenBy(house.screen))
  }else house={x:W*(narrow?.684:.771),y:H*.875}
  for(const b of flock)if(b.target&&!b.trip&&!b.held&&!b.jump)place(b)
  positionPicker()
 }
-function setHouse(x,y){
- const a=160*S+4
- house.x=clamp(x,a,W-a);house.y=clamp(y,360*S,H-10)
-
+function setHouse(x,y,s=screenAt(x,y-120*S)){
+ const a=160*S+4,r=s.area
+ house.screen=s.id
+ house.x=clamp(x,r.x+a,r.x+r.w-a);house.y=clamp(y,r.y+360*S,r.y+r.h-10)
 }
 function local(x,y){return {x:house.x+x*S,y:house.y+y*S}}
 function dest(b){
@@ -45,40 +46,48 @@ function dest(b){
    const w=windows.find(w=>w.id===p.id)
    if(w)return {x:w.x+w.w*p.u,y:w.y,h}
  }
- return {x:W*p.u,y:H*p.v,h}
+ return pointOnScreen(p,h)
 }
 function place(b){const p=dest(b);Object.assign(b,p)}
-function free(u,v){return {kind:'free',u,v}}
-function start(b){
- if(desktop)return free([.24,.44,.64][b.id],.975)
+function free(u,v,s=primary()){return {kind:'free',u,v,screen:s.id}}
+function start(b,s=screenBy(house.screen)){
+ if(desktop)return free([.24,.44,.64][b.id],.975,s)
  if(b.id<2)return {kind:'swing',u:[.276,.692][b.id]}
  return free(W<H?.17:.504,.869)
 }
-function choose(b){
- if(desktop&&Math.random()<.14&&house.y-350*S>base*1.3&&
+function choose(b,s=randomScreen(b)){
+ const a=s.area
+ if(desktop&&house.screen===s.id&&Math.random()<.14&&house.y-350*S>a.y+base*1.3&&
     !flock.some(o=>o!==b&&o.target?.kind==='rim'))return {kind:'rim'}
+ const ledges=windows.filter(w=>w.screen===s.id)
  for(let i=0;i<20;i++){
-   let p=free(rng(.085,.91),desktop?.978:.868)
+   let p=free(rng(.085,.91),desktop?.978:.868,s)
    if(!desktop && Math.random()<.55)p={kind:'swing',u:rng(.14,.85)}
-   if(desktop&&windows.length&&Math.random()<.82){
-     const w=windows[Math.floor(Math.random()*windows.length)]
-     p={kind:'ledge',id:w.id,u:rng(.13,.87),v:.965}
+   if(desktop&&ledges.length&&Math.random()<.82){
+     const w=ledges[Math.floor(Math.random()*ledges.length)]
+     p={kind:'ledge',id:w.id,u:rng(.13,.87),v:.965,screen:s.id}
    }
    const end=dest({...b,target:p})
-   if(end.y<base+14||end.x<base*.65||end.x>W-base*.65)continue
+   if(end.y<a.y+base+14||end.x<a.x+base*.65||end.x>a.x+a.w-base*.65)continue
    if(Math.abs(end.x-house.x)<165*S+base*.45 && end.y>house.y-345*S && end.y<house.y+base+50)continue
    if(flock.some(o=>o!==b && !o.inside && Math.hypot(dest(o).x-end.x,dest(o).y-end.y)<base*.88))continue
    return p
  }
- return start(b)
+ return start(b,s)
 }
 function fly(b,p,delay=0){
  b.target=p
  const end=dest(b),dx=end.x-b.x,dy=end.y-b.y
  const internal=b.inside&&Math.abs(b.x-house.x)<132*S&&b.y>house.y-240*S&&b.y<house.y
  const grounded=!b.flight&&!b.held&&!b.jump
+ const bounds=birdScreen(b).area
  b.trip={internal,x:b.x,y:b.y,h:b.h,start:now+delay+(grounded?.105:0),duration:clamp(Math.hypot(dx,dy)/(desktop?495:415)+.54,.68,3.2),
-         lift:internal?15*S:Math.min(Math.max(0,Math.min(end.y,b.y)-b.h*1.35),rng(.15,.37)*H)}
+         lift:internal?15*S:Math.min(Math.max(0,Math.min(end.y,b.y)-bounds.y-b.h*1.35),rng(.15,.37)*bounds.h)}
+ const path=flightPath(b,end)
+ if(path){
+   b.trip.path=path
+   b.trip.duration=clamp(path.length/740+.43,1,7.5)
+ }
  b.swallow=b.grain=b.stance=b.seed=0;b.bout=null;b.manual=false;b.jump=null;b.gesture=null;b.peck=b.hop=b.repeat=0;b.activity='flying';b.held=false
 }
 function crumbs(b){
@@ -111,15 +120,16 @@ function update(b,dt){
    const a=b.trip,z=clamp((now-a.start)/a.duration,0,1)
    if(now<a.start)return
    const f=z*z*(3-2*z)
-   b.x=mix(a.x,end.x,f);b.y=mix(a.y,end.y,f)-a.lift*Math.sin(z*Math.PI)
    b.h=mix(a.h,end.h,f);b.flight=Math.min(a.internal?.28:1,Math.sin(z*Math.PI)*2.6)
+   if(a.path)followPath(b,a.path,end,f)
+   else {b.x=mix(a.x,end.x,f);b.y=mix(a.y,end.y,f)-a.lift*Math.sin(z*Math.PI)}
    b.glide=!a.internal&&a.duration>1.2?pulse(z,.24,.48,.68):0
    b.pitch=-.26*Math.cos(Math.PI*z)-.45*ease((z-.73)/.24)
    b.y+=a.internal?0:b.flight*4*Math.sin(z*tau*1.5+b.id)
-   b.face=b===diner&&z>.79?(b.meal==='food'?1:-1):end.x>a.x?-1:1
+   b.face=b===diner&&z>.79?(b.meal==='food'?1:-1):(a.direction??(end.x-a.x))>0?-1:1
    if(z>=1){
      b.trip=null;b.flight=0;b.view=b.inside?0:1;b.activity='idle';b.idle=now+rng(2.4,5.8)
-     b.landed=now
+     b.landed=now;refreshPicker()
      if(b.target.kind==="mouse"){b.idle=now+3;b.face=cursor.x<b.x?1:-1;b.view=1;chirp(b.id);if(Math.random()<.6)say(b,["啄一下！","啾？","在干嘛？"][b.id])}
      if(b===diner){b.activity='eat';b.view=1;b.face=b.meal==='food'?1:-1;beginMeal(b)}
    }
@@ -166,22 +176,25 @@ function tease(){
  }
 }
 function draw(dt){
- c.clearRect(0,0,W,H)
- useModel=painted&&!!aviary&&aviary.render(now)
+ c.setTransform(D,0,0,D,0,0);c.clearRect(0,0,W,H)
+ c.translate(-viewport.x,-viewport.y)
+ const visible=flock.some(b=>intersectsBird(b,viewer?viewport:primary()))
+ useModel=painted&&!!aviary&&(!visible||aviary.render(now))
  if(!desktop)swing(c,...rail)
  const opening=flock.every(b=>!b.inside)||flock.some(b=>b.held||b.trip?.doorway)
  door=clamp(door+(opening?1:-1)*dt*3.6,0,1)
  function cage(fn){c.save();c.translate(house.x,house.y);c.scale(S,S);fn(c);c.restore()}
  cage(cageBack)
  const behind=b=>b.inside&&!b.held&&(!b.trip||Math.abs(b.x-house.x)<116*S&&b.y>house.y-219*S&&b.y<house.y)
- for(const b of flock)if(behind(b))bird(c,b,now)
+ if(visible)for(const b of flock)if(behind(b))bird(c,b,now)
  cage(ctx=>cageFront(ctx,door,food,water,now,drag?.over))
- for(const b of flock)if(!behind(b))bird(c,b,now)
+ if(visible)for(const b of flock)if(!behind(b))bird(c,b,now)
  for(const p of particles){
    p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=270*dt;p.life-=dt
    oval(c,p.x,p.y,p.r,p.r,p.color,'#ffffffb0',.6)
  }
  particles=particles.filter(p=>p.life>0);bubbles()
+ publishViews()
 }
 function frame(ms){
  const active=flock.some(b=>b.spin||b.jump||b.trip||b.held||b.manual||b.activity==='eat'||b.gesture?.kind==='flap')
@@ -197,7 +210,8 @@ function box(b){
  return [b.x-b.h*(b.flight?.97:.39),b.y-b.h*1.07,b.h*(b.flight?1.94:.8),b.h*1.2]
 }
 function sendRegions(){
-
+ if(viewer)return
+ saveScene()
  const group=flock.filter(b=>b.target.kind!=="mouse").map(box)
  group.push([house.x-155*S,house.y-315*S,310*S,322*S],[house.x-28*S,house.y-355*S,56*S,44*S])
  if(!$('#picker').hidden){
@@ -215,16 +229,16 @@ function hit(x,y){
    const [l,t,w,h]=box(b);return x>=l&&x<l+w&&y>=t&&y<t+h
  })
 }
-canvas.onpointerdown=e=>{
+function downAt(e){
  if(!$('#picker').hidden)togglePicker(false)
  if(drag||paused||e.button!==0||!ready)return
  const x=e.clientX,y=e.clientY,b=hit(x,y)
  if(!b&&!inHouse(x,y))return
  drag={b,x,y,hx:house.x,hy:house.y,id:e.pointerId}
- canvas.setPointerCapture(e.pointerId)
+ if(!e.remote)canvas.setPointerCapture(e.pointerId)
  if(desktop)sendRegions()
 }
-canvas.onpointermove=e=>{
+function moveAt(e){
  const x=e.clientX,y=e.clientY
  if(!drag){canvas.style.cursor=hit(x,y)?'grab':inHouse(x,y)?'pointer':'default';return}
  if(e.pointerId!==drag.id)return
@@ -233,27 +247,49 @@ canvas.onpointermove=e=>{
  drag.moved=true
  const b=drag.b
  if(!b){
-   if(desktop){house.user=true;setHouse(drag.hx+dx,drag.hy+dy)}
+   if(desktop){
+     house.user=true;house.x=drag.hx+dx;house.y=drag.hy+dy
+     house.screen=screenAt(x,y).id
+   }
    return
  }
  if(b===diner)diner=null
  b.held=true;b.jump=null;b.bout=null;b.seed=b.stance=b.swallow=b.flight=b.peck=b.repeat=b.hop=0;b.trip=null;b.activity='held'
- b.x=clamp(x,.4*b.h,W-.4*b.h);b.y=clamp(y+b.h*.5,b.h,H);drag.over=inHouse(x,y);canvas.style.cursor='grabbing'
+ const r=screenAt(x,y).area
+ b.x=clamp(x,r.x,r.x+r.w);b.y=clamp(y+b.h*.5,r.y+b.h,r.y+r.h)
+ drag.over=inHouse(x,y);canvas.style.cursor='grabbing'
 }
 function drop(e){
  if(!drag||drag.id!==e.pointerId)return
  const {b,moved,over}=drag;drag=null;canvas.style.cursor='default'
+ if(moved&&!b){setHouse(house.x,house.y,screenAt(e.clientX,e.clientY));positionPicker()}
  if(moved&&b){
    b.inside=b.locked=!!over;b.held=false;planVisit(b);delete b.restChoice;delete b.afterLanding
-   fly(b,over?{kind:'home'}:choose(b));b.trip.doorway=true;label()
+   fly(b,over?{kind:'home'}:choose(b,screenAt(e.clientX,e.clientY)));b.trip.doorway=true;label()
    toast(b.name+(over?' 回笼了':' 出来玩啦'))
  }else if(!moved){
    if(b){if(b.trip&&!b.inside&&b!==diner)fly(b,choose(b));else hop(b);chirp(b.id,true);say(b,[b.name+" · 啾！","啾啾啾～","再摸一下？"][b.id])}
    else if(Math.abs(e.clientX-house.x)>48*S && Math.abs(e.clientY-house.y+54*S)<31*S)feed(e.clientX<house.x?'food':'water')
    else recall()
  }
+ if(desktop)sendRegions()
 }
-canvas.onpointerup=canvas.onpointercancel=drop
+function forward(e,kind){
+ if((kind==='down'||kind==='up')&&e.button!==0&&e.type!=='pointercancel')return
+ if(kind==='down'&&e.button===0)canvas.setPointerCapture(e.pointerId)
+ if(kind==='menu')e.preventDefault()
+ send('input',{kind,x:e.clientX+viewport.x,y:e.clientY+viewport.y,id:e.pointerId,button:e.button})
+}
+function input({kind,x,y,id,button}){
+ const e={clientX:x,clientY:y,pointerId:id,button,remote:true}
+ if(kind==='down')downAt(e)
+ if(kind==='move')moveAt(e)
+ if(kind==='up')drop(e)
+ if(kind==='menu')send('menu',hit(x,y)?.id??-1)
+}
+canvas.onpointerdown=e=>viewer?forward(e,'down'):downAt(e)
+canvas.onpointermove=e=>viewer?forward(e,'move'):moveAt(e)
+canvas.onpointerup=canvas.onpointercancel=e=>viewer?forward(e,'up'):drop(e)
 function toggle(){
  if(drag)return
  paused=!paused
@@ -287,26 +323,45 @@ for(const button of document.querySelectorAll('header button,nav button')){
 }
 $('#ok').onclick=()=>$('dialog').close()
 function setWindows(next){
- windows=next.filter(w=>w.y>base+4 && w.y<H-10&&w.w>base*2)
+ const previous=windows
+ windows=next.filter(w=>{
+   const s=screenAt(w.x+w.w/2,w.y),r=s.area
+   w.screen=s.id
+   return w.y>r.y+base+4&&w.y<r.y+r.h-10&&w.w>base*2
+ })
  for(const b of flock){
    if(b.target?.kind!=='ledge'||b.held||paused)continue
    const w=windows.find(w=>w.id===b.target.id)
-   if(!w||dest(b).x<base*.5||dest(b).x>W-base*.5)fly(b,choose(b))
+   const a=birdScreen(b).area
+   if(!w){
+     const id=previous.find(old=>old.id===b.target.id)?.window
+     const moved=id!=null&&windows.find(win=>win.window===id)
+     fly(b,moved?{...b.target,id:moved.id,screen:moved.screen}:choose(b,screenBy(b.target.screen)))
+   }
+   else if(b.target.screen&&b.target.screen!==w.screen)fly(b,{...b.target,screen:w.screen})
+   else if(!b.trip&&(dest(b).x<a.x+base*.5||dest(b).x>a.x+a.w-base*.5))fly(b,choose(b,screenBy(b.target.screen)))
  }
 }
 canvas.oncontextmenu=e=>{
  if(!desktop)return
+ if(viewer)return forward(e,'menu')
  e.preventDefault()
  const b=hit(e.clientX,e.clientY)
  send('menu',b?b.id:-1)
 }
-window.pet={act,setWindows,recall,moveBirds,configure,setPainted,mouse(x,y){cursor={x,y,time:now}}}
-window.onresize=()=>{layout();if(ready)draw(0)}
+// Keep the same drag when the pointer leaves the originating WebView.
+function track(x,y,pressed){
+ if(drag)input({kind:pressed?'move':'up',x,y,id:drag.id,button:0})
+}
+function redraw(){draw(0);sendRegions()}
+window.pet={act,setDisplays,sendBirds,showFrame,input,track,redraw,setWindows,recall,moveBirds,configure,setPainted,mouse(x,y){cursor={x,y,time:now}}}
+window.onresize=()=>{layout();if(ready&&!viewer)draw(0)}
 document.body.classList.toggle('desktop',desktop)
 layout()
 loadBirds().then(()=>{
  for(const b of flock){b.target=start(b);place(b);planVisit(b);startOrientation(b)}
  try{aviary=createAviary()}catch(error){console.error(error)}
+ if(viewer){ready=true;send('ready',!!aviary);return}
  setupPicker();setupOrientation();ready=true;label();draw(0)
  if(desktop)sendRegions()
  send('ready',useModel);requestAnimationFrame(frame)

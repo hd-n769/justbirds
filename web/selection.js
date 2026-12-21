@@ -13,12 +13,31 @@ function togglePicker(show=$('#picker').hidden){
 function positionPicker(){
  const panel=$('#picker')
  if(panel.hidden)return
+ const r=primary().area
+ panel.style.maxHeight=(r.h-16)+'px'
  const w=panel.offsetWidth,h=panel.offsetHeight
  const left=house.x-166*S-10-w
  const x=left>=8?left:house.x+166*S+10
  const above=desk=>desk?house.y-h:house.y-256*S-h*.5
- panel.style.left=clamp(x,8,W-w-8)+'px'
- panel.style.top=clamp(above(desktop),8,H-h-8)+'px'
+ const away=desktop&&house.screen!==primary().id
+ panel.style.left=clamp(away?r.x+r.w-w-16:x,r.x+8,r.x+r.w-w-8)+'px'
+ panel.style.top=clamp(away?r.y+r.h-h-16:above(desktop),r.y+8,r.y+r.h-h-8)+'px'
+}
+function updateDisplayControls(){
+ const group=$('#sendTo')
+ group.hidden=displays.length<2
+ group.replaceChildren()
+ if(group.hidden)return
+ const title=document.createElement('b')
+ title.textContent='飞往显示器'
+ group.append(title)
+ for(const s of displays){
+   const button=document.createElement('button')
+   button.textContent=screenName(s)+' · '+s.name
+   button.title=button.textContent
+   button.onclick=()=>{sendBirds([...chosen],s.id);togglePicker(false)}
+   group.append(button)
+ }
 }
 function refreshPicker(){
  const panel=$('#picker')
@@ -27,7 +46,10 @@ function refreshPicker(){
  for(const b of flock){
    const row=panel.querySelector('[data-id="'+b.id+'"]')
    row.setAttribute('aria-pressed',chosen.has(b.id))
-   row.querySelector('small').textContent=b.locked?'笼内':b.inside?'歇脚':'在外'
+   row.querySelector('small').textContent=b.locked?'笼内':b.inside?'歇脚':displays.length<2?'在外':screenName(birdScreen(b))
+ }
+ for(const button of $('#sendTo').querySelectorAll('button')){
+   button.disabled=!flock.some(b=>chosen.has(b.id)&&!b.locked)
  }
  panel.querySelector('#all').textContent=chosen.size===flock.length?'清空':'全选'
  panel.querySelector('#return').disabled=!flock.some(b=>chosen.has(b.id)&&!b.locked)

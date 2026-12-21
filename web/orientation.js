@@ -52,6 +52,7 @@ function rotateBird(b,dt){
      const end=dest(b)
      const remaining=b.trip.start+b.trip.duration-now
      if(meal&&remaining<.36)goal=b.meal==='food'?-Math.PI/2:Math.PI/2
+     else if(b.trip.direction)goal=b.trip.direction*Math.PI/2
      else if(Math.abs(end.x-b.trip.x)>2)goal=Math.sign(end.x-b.trip.x)*Math.PI/2
      const bank=b.trip.duration>1?Math.sin(Math.PI*clamp((now-b.trip.start)/b.trip.duration,0,1))*.39:0
      goal+=(b.id===1?-1:1)*bank
@@ -91,7 +92,7 @@ function setupOrientation(){
      b.spin=null;b.heading=degrees*Math.PI/180
      if(paused){b.yaw=b.heading;b.gaze=0}
    }
-   if(paused)draw(0)
+   if(paused)redraw()
  }
  $('#turn').onclick=()=>{
    if(paused)toggle()
@@ -102,6 +103,7 @@ function setupOrientation(){
      const b=flock[i];b.heading=null;b.idleYaw=b.yaw;b.spin=null;b.nextTurn=now+.4
    }
    refreshAngle()
+   if(paused)saveScene()
  }
 }
 function refreshAngle(){

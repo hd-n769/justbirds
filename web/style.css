@@ -65,3 +65,5 @@ body.desktop{background:transparent}
 #rotateTools div{display:flex;justify-content:space-around}
 #rotateTools button{color:#30664a;background:#eef3e7;width:48%}
 #picker{max-height:calc(100vh - 16px);overflow:auto}
+#sendTo{border-top:1px solid #dce4d4;padding:9px 4px 2px;font-size:14px}
+#sendTo button{display:block;width:100%;overflow:hidden;text-overflow:ellipsis;text-align:left;color:#30664a;background:#eef3e7;margin-top:6px}

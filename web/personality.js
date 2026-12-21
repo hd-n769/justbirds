@@ -27,9 +27,11 @@ function say(b,s){
 function bubbles(){
  if(!desktop)return
  for(const b of flock)if(b.until>now&&!b.held){
+   if(b.x<viewport.x||b.x>=viewport.x+W||b.y-b.h*.45<viewport.y||b.y-b.h*.45>=viewport.y+H)continue
    c.save();c.font='600 13px "PingFang SC",sans-serif'
    const w=c.measureText(b.bubble).width+24
-   const x=clamp(b.x,w/2+4,W-w/2-4),y=Math.max(18,b.y-b.h*(b.flight?1.52:1)-27)
+   const a=viewer?viewport.area:birdScreen(b).area
+   const x=clamp(b.x,a.x+w/2+4,a.x+a.w-w/2-4),y=Math.max(a.y+18,b.y-b.h*(b.flight?1.52:1)-27)
    c.globalAlpha=clamp((b.until-now)*4,0,1)
    c.shadowBlur=8;c.shadowColor='#503d2530';c.shadowOffsetY=2
    c.beginPath();c.roundRect(x-w/2,y-15,w,29,14);c.fillStyle='#fffdf0';c.fill()
@@ -46,9 +48,10 @@ function configure(q,f,s,k){
  if(ready)draw(0)
 }
 function nearMouse(b){
- const sign=cursor.x>W-.22*W?-1:1
- return {kind:'mouse',u:clamp(cursor.x+sign*(.64+b.id*.86)*base,base*.58,W-base*.6)/W,
-         v:clamp(cursor.y+base*.49,base*1.16,H-base*.23)/H}
+ const s=screenAt(cursor.x,cursor.y),a=s.area
+ const sign=cursor.x>a.x+.78*a.w?-1:1
+ return {kind:'mouse',screen:s.id,u:clamp(cursor.x-a.x+sign*(.64+b.id*.86)*base,base*.58,a.w-base*.6)/a.w,
+         v:clamp(cursor.y-a.y+base*.49,base*1.16,a.h-base*.23)/a.h}
 }
 function returnFromMouse(b){
  if(b.target.kind==='mouse'&&!b.held&&!b.trip&&now>b.landed+2.3)fly(b,choose(b))
@@ -65,7 +68,8 @@ function fuss(){
    for(const b of freeBirds){
      if(!follow&&b.id!==0&&Math.random()<.63)continue
      const p=nearMouse(b)
-     if(Math.hypot(p.u*W-b.x,p.v*H-b.y)>35)fly(b,p,b.id*.09)
+     const end=dest({...b,target:p})
+     if(Math.hypot(end.x-b.x,end.y-b.y)>35)fly(b,p,b.id*.09)
      else {b.peck=0;hop(b)}
    }
  }else{
@@ -75,7 +79,7 @@ function fuss(){
    for(const b of freeBirds)if(b!==lead){
      if(goal.kind==='rim'){fly(b,choose(b),rng(.2,.45));continue}
      const dir=goal.u>.53?-1:1
-     const next={...goal,u:goal.u+dir*(b.id===0?1:2)*base*.96/(goal.kind==='ledge'?windows.find(w=>w.id===goal.id).w:W)}
+     const next={...goal,u:goal.u+dir*(b.id===0?1:2)*base*.96/(goal.kind==='ledge'?windows.find(w=>w.id===goal.id).w:screenBy(goal.screen).area.w)}
      fly(b,next.u>.08&&next.u<.89?next:choose(b),rng(.18,.58))
    }
    if(Math.random()<.42)say(lead,'啾啾！')
